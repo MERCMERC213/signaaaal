@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Генератор торговых сигналов</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            --primary: #6c5ce7;
+            --primary-dark: #5649c9;
+            --secondary: #00cec9;
+            --dark: #1e2130;
+            --darker: #161824;
+            --light: #f7f9fc;
+            --success: #00b894;
+            --danger: #ff7675;
+            --card-bg: rgba(30, 33, 48, 0.92);
+            --glass: rgba(255, 255, 255, 0.08);
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--darker), var(--dark));
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--light);
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Анимированный фон */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(108, 92, 231, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 206, 201, 0.15) 0%, transparent 40%);
+            z-index: -1;
+            animation: rotate 40s linear infinite;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 450px;
+            perspective: 1000px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 28px;
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.3),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+            padding: 35px 30px;
+            text-align: center;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(108, 92, 231, 0.2) 0%, transparent 70%);
+            z-index: -1;
+            pointer-events: none;
+            animation: rotate 30s linear infinite;
+        }
+        
+        .card-header {
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3);
+            margin-bottom: 15px;
+        }
+        
+        .logo-icon i {
+            font-size: 28px;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            background: linear-gradient(to right, #ffffff, #b2f0f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+        
+        .subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 16px;
+            font-weight: 400;
+            margin-bottom: 25px;
+        }
+        
+        .signal-card {
+            background: var(--glass);
+            border-radius: 20px;
+            padding: 30px 25px;
+            margin: 30px 0;
+            position: relative;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            transform: translateZ(0);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .signal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .signal-item.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .signal-item:last-child {
+            border-bottom: none;
+        }
+        
+        .label {
+            display: flex;
+            align-items: center;
+            font-size: 17px;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: left;
+            font-weight: 500;
+        }
+        
+        .label i {
+            margin-right: 12px;
+            font-size: 20px;
+            width: 30px;
+            opacity: 0.7;
+        }
+        
+        .value {
+            font-size: 20px;
+            font-weight: 700;
+            text-align: right;
+            position: relative;
+            transition: all 0.4s ease;
+        }
+        
+        .value span {
+            display: inline-block;
+            min-width: 100px;
+            text-align: right;
+        }
+        
+        .long {
+            color: var(--success);
+        }
+        
+        .short {
+            color: var(--danger);
+        }
+        
+        .generate-btn {
+            background: linear-gradient(to right, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 22px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+            box-shadow: 0 10px 25px rgba(108, 92, 231, 0.4);
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .generate-btn i {
+            margin-left: 10px;
+            transition: transform 0.3s ease;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(108, 92, 231, 0.6);
+        }
+        
+        .generate-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+        }
+        
+        .generate-btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(30deg);
+            transition: all 0.7s ease;
+        }
+        
+        .generate-btn:hover::after {
+            transform: rotate(30deg) translate(20%, 20%);
+        }
+        
+        .welcome-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 100%;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 18px;
+            font-weight: 500;
+            transition: all 0.5s ease;
+        }
+        
+        .footer {
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 30px;
+            font-size: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .tag {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+        
+        .tag:hover {
+            background: rgba(108, 92, 231, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        /* Анимации */
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .pulse {
+            animation: pulseAnimation 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes pulseAnimation {
+            0% { 
+                transform: scale(0.95) translateZ(0);
+                opacity: 0.8;
+            }
+            50% { 
+                transform: scale(1.03) translateZ(20px);
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            }
+            100% { 
+                transform: scale(1) translateZ(0);
+                opacity: 1;
+            }
+        }
+        
+        .flip {
+            animation: flipAnimation 0.8s ease;
+        }
+        
+        @keyframes flipAnimation {
+            0% { transform: rotateY(0deg); }
+            50% { transform: rotateY(90deg); opacity: 0.5; }
+            100% { transform: rotateY(0deg); opacity: 1; }
+        }
+        
+        /* Эффект параллакса */
+        .parallax {
+            transition: transform 0.1s ease-out;
+        }
+        
+        /* Адаптивность */
+        @media (max-width: 480px) {
+            .card {
+                padding: 25px 20px;
+                border-radius: 25px;
+            }
+            
+            h1 {
+                font-size: 28px;
+            }
+            
+            .signal-card {
+                padding: 25px 20px;
+                min-height: 200px;
+            }
+            
+            .label {
+                font-size: 16px;
+            }
+            
+            .value {
+                font-size: 18px;
+            }
+            
+            .generate-btn {
+                padding: 20px;
+                font-size: 17px;
+            }
+            
+            .welcome-message {
+                font-size: 16px;
+            }
+        }
+        
+        @media (max-width: 350px) {
+            .signal-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .value {
+                margin-top: 8px;
+                text-align: left;
+                width: 100%;
+            }
+            
+            .value span {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card parallax" id="card">
+            <div class="card-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+                <h1>Торговый Генератор</h1>
+                <div class="subtitle">Нажмите кнопку для генерации сигнала</div>
+            </div>
+            
+            <div class="signal-card" id="signalCard">
+                <div class="welcome-message" id="welcomeMessage">
+                    <i class="fas fa-hand-pointer" style="font-size: 40px; margin-bottom: 15px;"></i>
+                    <div>Нажмите кнопку ниже, чтобы сгенерировать первый сигнал</div>
+                </div>
+                
+                <div class="signal-item" id="instrumentItem">
+                    <div class="label">
+                        <i class="fas fa-coins"></i>
+                        Инструмент
+                    </div>
+                    <div class="value" id="instrument">
+                        <span>-</span>
+                    </div>
+                </div>
+                <div class="signal-item" id="directionItem">
+                    <div class="label">
+                        <i class="fas fa-arrow-trend-up"></i>
+                        Направление
+                    </div>
+                    <div class="value" id="direction">
+                        <span>-</span>
+                    </div>
+                </div>
+                <div class="signal-item" id="timeframeItem">
+                    <div class="label">
+                        <i class="fas fa-clock"></i>
+                        Таймфрейм
+                    </div>
+                    <div class="value" id="timeframe">
+                        <span>-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="generate-btn" id="generateBtn">
+                Сгенерировать сигнал <i class="fas fa-bolt"></i>
+            </button>
+            
+            <div class="footer">
+                <div class="tag">SOL</div>
+                <div class="tag">ETH</div>
+                <div class="tag">BTC</div>
+                <div class="tag">XAU</div>
+                <div class="tag">GER40</div>
+                <div class="tag">EUR</div>
+                <div class="tag">GBP</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const instruments = ["SOL", "ETH", "BTC", "XAU", "GER40", "EUR", "GBP"];
+            const directions = ["LONG", "SHORT"];
+            const timeframes = ["5 минут", "15 минут", "1 час", "4 часа"];
+            
+            const instrumentEl = document.getElementById('instrument');
+            const directionEl = document.getElementById('direction');
+            const timeframeEl = document.getElementById('timeframe');
+            const generateBtn = document.getElementById('generateBtn');
+            const signalCard = document.getElementById('signalCard');
+            const card = document.getElementById('card');
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            
+            const instrumentItem = document.getElementById('instrumentItem');
+            const directionItem = document.getElementById('directionItem');
+            const timeframeItem = document.getElementById('timeframeItem');
+            
+            // Скрываем элементы сигнала изначально
+            instrumentItem.style.display = 'none';
+            directionItem.style.display = 'none';
+            timeframeItem.style.display = 'none';
+            
+            // Параллакс эффект
+            document.addEventListener('mousemove', (e) => {
+                if(window.innerWidth > 768) {
+                    const x = (window.innerWidth / 2 - e.pageX) / 25;
+                    const y = (window.innerHeight / 2 - e.pageY) / 25;
+                    card.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+                }
+            });
+            
+            document.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+            });
+            
+            // Генерация сигнала
+            function generateSignal() {
+                // Скрываем приветственное сообщение
+                welcomeMessage.style.opacity = '0';
+                setTimeout(() => {
+                    welcomeMessage.style.display = 'none';
+                    
+                    // Показываем элементы сигнала
+                    instrumentItem.style.display = 'flex';
+                    directionItem.style.display = 'flex';
+                    timeframeItem.style.display = 'flex';
+                    
+                    // Запускаем анимацию появления
+                    setTimeout(() => {
+                        instrumentItem.classList.add('visible');
+                        directionItem.classList.add('visible');
+                        timeframeItem.classList.add('visible');
+                    }, 10);
+                }, 300);
+                
+                // Генерация случайных значений
+                const randomInstrument = instruments[Math.floor(Math.random() * instruments.length)];
+                const randomDirection = directions[Math.floor(Math.random() * directions.length)];
+                const randomTimeframe = timeframes[Math.floor(Math.random() * timeframes.length)];
+                
+                // Обновление значений
+                instrumentEl.querySelector('span').textContent = randomInstrument;
+                directionEl.querySelector('span').textContent = randomDirection;
+                timeframeEl.querySelector('span').textContent = randomTimeframe;
+                
+                // Обновление стилей для направления
+                directionEl.className = 'value';
+                directionEl.classList.add(randomDirection === 'LONG' ? 'long' : 'short');
+                
+                // Анимация карточки
+                signalCard.classList.remove('pulse');
+                void signalCard.offsetWidth;
+                signalCard.classList.add('pulse');
+                
+                // Анимация кнопки
+                generateBtn.classList.add('pulse');
+                setTimeout(() => {
+                    generateBtn.classList.remove('pulse');
+                }, 300);
+                
+                // Вибрация (если поддерживается)
+                if (navigator.vibrate) {
+                    navigator.vibrate([20, 10, 20]);
+                }
+            }
+            
+            // Обработчик кнопки
+            generateBtn.addEventListener('click', generateSignal);
+            
+            // Генерация сигналов по нажатию пробела
+            document.addEventListener('keydown', function(e) {
+                if (e.code === 'Space') {
+                    generateSignal();
+                    e.preventDefault();
+                }
+            });
+            
+            // Swipe для мобильных устройств
+            let touchStartX = 0;
+            signalCard.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            });
+            
+            signalCard.addEventListener('touchend', (e) => {
+                const touchEndX = e.changedTouches[0].screenX;
+                if (Math.abs(touchEndX - touchStartX) > 50) {
+                    generateSignal();
+                }
+            });
+            
+            // Анимация фона при загрузке
+            setTimeout(() => {
+                document.body.style.background = 'linear-gradient(135deg, var(--darker), var(--dark))';
+            }, 100);
+        });
+    </script>
+</body>
+</html>
